@@ -10,13 +10,13 @@ A identidade visual usa uma paleta violeta e dourada, sigilos e referências ori
 
 Capturas feitas com a aplicação local em funcionamento e respostas reais das APIs. Os valores do mercado são apenas o retrato do momento da captura e podem variar entre consultas.
 
-### Dashboard com item selecionado
+### Visão geral do mercado
 
-![Dashboard do Yshtola Dash mostrando indicadores, gráficos e dados de mercado](docs/screenshots/01-dashboard-mercado.png)
+![Visão geral do Yshtola Dash com filtros, indicadores e gráfico de atividade](docs/screenshots/01-visao-geral.png)
 
-### Busca de itens
+### Gráficos de atividade e comparação
 
-![Autocomplete de itens retornado pela XIVAPI](docs/screenshots/02-busca-itens.png)
+![Gráficos do Yshtola Dash com histórico de vendas, comparação entre Worlds e distribuição de anúncios](docs/screenshots/02-graficos-mercado.png)
 
 ## O que é possível fazer
 
