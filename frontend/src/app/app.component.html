@@ -1,0 +1,355 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="#overview" aria-label="Yshtola Dash - início">
+      <span class="brand-mark" aria-hidden="true"><span>Y</span></span>
+      <span class="brand-name">YSHTOLA<span>DASH</span></span>
+    </a>
+
+    <div class="sidebar-label">Y'SHTOLA'S ARCHIVE</div>
+    <nav class="side-nav" aria-label="Navegação principal">
+      <a class="nav-link active" href="#overview">
+        <span class="nav-icon">⌂</span><span>Visão geral</span>
+      </a>
+      <a class="nav-link" href="#market">
+        <span class="nav-icon">◈</span><span>Mercado</span>
+      </a>
+      <a class="nav-link" href="#watchlist">
+        <span class="nav-icon">☆</span><span>Comparações</span>
+      </a>
+    </nav>
+    <div class="sidebar-label companion-label">ALLIES OF EORZEA</div>
+    <a
+      class="companion-link"
+      href="https://github.com/Hirynnn/chatbot-ffxiv"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Abrir projeto Chatbot FFXIV no GitHub">
+      <span class="companion-mark">✧</span>
+      <span class="companion-copy"><strong>Chatbot FFXIV</strong><small>Projeto da comunidade <span>↗</span></small></span>
+    </a>
+    <a
+      class="companion-link"
+      href="https://github.com/Hirynnn/ado-of-light"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Abrir projeto Ado of Light no GitHub">
+      <span class="companion-mark">✦</span>
+      <span class="companion-copy"><strong>Ado of Light</strong><small>Projeto recomendado <span>↗</span></small></span>
+    </a>
+
+    <div class="sidebar-bottom">
+      <div class="connection-card">
+        <span class="connection-dot" [class.online]="!optionsError() && !loadingOptions()"></span>
+        <div>
+          <strong>{{ loadingOptions() ? 'Conectando' : optionsError() ? 'API indisponível' : 'Universalis API' }}</strong>
+          <small>{{ loadingOptions() ? 'Carregando Worlds' : optionsError() ? 'Verifique o backend' : 'Dados ao vivo' }}</small>
+        </div>
+      </div>
+      <div class="sidebar-credit">Y'SHTOLA'S FIELD NOTES<br><span>FINAL FANTASY XIV</span></div>
+    </div>
+  </aside>
+
+  <main class="main-content" id="overview">
+    <header class="topbar">
+      <div class="page-heading">
+        <div class="eyebrow"><span class="eyebrow-line"></span> Y'SHTOLA'S MARKET ARCHIVE</div>
+        <h1>Visão geral <span class="heading-dot">.</span></h1>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="search-wrap">
+          <label class="search-box">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              #searchInput
+              [value]="query()"
+              (input)="onSearchInput($event)"
+              placeholder="Buscar item ou ID..."
+              aria-label="Buscar item por nome ou ID"
+              autocomplete="off">
+            <kbd>Ctrl K</kbd>
+          </label>
+          <div class="search-dropdown" *ngIf="query().trim().length > 0">
+            <div class="dropdown-caption" *ngIf="searching()">BUSCANDO NA XIVAPI...</div>
+            <div class="dropdown-caption" *ngIf="!searching() && searchResults().length">RESULTADOS</div>
+            <button
+              class="search-result"
+              type="button"
+              *ngFor="let result of searchResults()"
+              (mousedown)="$event.preventDefault()"
+              (click)="selectSearchResult(result)">
+              <img *ngIf="result.iconUrl" [src]="result.iconUrl" [alt]="''" loading="lazy">
+              <span class="result-icon" *ngIf="!result.iconUrl">◇</span>
+              <span class="result-name">{{ result.name }}<small>ID {{ result.id }}</small></span>
+              <span class="result-add">+</span>
+            </button>
+            <p class="search-message" *ngIf="!searching() && !searchResults().length && !searchError()">
+              Nenhum item encontrado.
+            </p>
+            <p class="search-message error-copy" *ngIf="searchError()">{{ searchError() }}</p>
+          </div>
+        </div>
+        <button class="icon-button refresh-button" type="button" (click)="refresh()" [disabled]="loading() || !selectedItems().length" aria-label="Atualizar dados">
+          <span [class.spinning]="loading()">↻</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="filter-bar" aria-label="Filtros de região e servidor">
+      <div class="filter-intro"><span class="filter-spark">✦</span><span>Explorar mercado</span></div>
+      <label class="select-control">
+        <span>REGIÃO</span>
+        <select [ngModel]="selectedRegion()" (ngModelChange)="changeRegion($event)" [disabled]="loadingOptions()">
+          <option *ngFor="let region of regions()" [value]="region">{{ region }}</option>
+        </select>
+      </label>
+      <span class="filter-divider"></span>
+      <label class="select-control">
+        <span>DATA CENTER</span>
+        <select [ngModel]="selectedDataCenter()" (ngModelChange)="changeDataCenter($event)" [disabled]="loadingOptions()">
+          <option *ngFor="let center of availableDataCenters()" [value]="center.name">{{ center.name }}</option>
+        </select>
+      </label>
+      <span class="filter-divider"></span>
+      <label class="select-control world-select">
+        <span>WORLD</span>
+        <select [ngModel]="selectedWorld()" (ngModelChange)="changeWorld($event)" [disabled]="loadingOptions()">
+          <option *ngFor="let world of availableWorlds(); trackBy: trackWorld" [value]="world.name">{{ world.name }}</option>
+        </select>
+      </label>
+      <div class="updated-status">
+        <span class="status-pulse"></span>
+        <span *ngIf="dashboard()?.lastUpdated; else updateUnavailable">
+          Atualizado {{ dashboard()?.lastUpdated | date:'HH:mm' }}
+        </span>
+        <ng-template #updateUnavailable>Dados em tempo real</ng-template>
+      </div>
+    </section>
+
+    <div class="page-body">
+      <section class="lore-banner" aria-label="Arquivo de Y'shtola para o mercado de Eorzea">
+        <div class="banner-sigil" aria-hidden="true">
+          <span class="sigil-ring"></span>
+          <span class="sigil-star">✧</span>
+          <span class="sigil-orbit sigil-orbit-a"></span>
+          <span class="sigil-orbit sigil-orbit-b"></span>
+          <span class="sigil-spark">✦</span>
+        </div>
+        <div class="banner-copy">
+          <div class="banner-kicker">THE SAGE'S MARKET NOTES</div>
+          <div class="banner-title">Aether, gil &amp; Y'shtola's insight</div>
+          <div class="banner-caption">Leituras do mercado de Eorzea reunidas no arquivo da sábia.</div>
+        </div>
+        <div class="banner-divider"></div>
+        <div class="banner-actions">
+          <a
+            class="banner-link"
+            href="https://github.com/Hirynnn/chatbot-ffxiv"
+            target="_blank"
+            rel="noopener noreferrer">
+            <span>Conheça o Chatbot FFXIV</span><span aria-hidden="true">↗</span>
+          </a>
+          <a
+            class="banner-link"
+            href="https://github.com/Hirynnn/ado-of-light"
+            target="_blank"
+            rel="noopener noreferrer">
+            <span>Ado of Light</span><span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <div class="banner-glint" aria-hidden="true">✦</div>
+      </section>
+
+      <section class="watchlist-section" id="watchlist" *ngIf="selectedItems().length">
+        <div class="watchlist-title"><span>ITENS EM ANÁLISE</span><span>{{ selectedItems().length }} / 25</span></div>
+        <div class="watchlist-items">
+          <div
+            class="watch-entry"
+            [class.selected]="item.id === activeItemId()"
+            *ngFor="let item of selectedItems()">
+            <button class="watch-chip" type="button" (click)="activateItem(item.id)">
+              <img *ngIf="item.iconUrl" [src]="item.iconUrl" [alt]="''">
+              <span>{{ item.name }}</span>
+            </button>
+            <button class="chip-close" type="button" [attr.aria-label]="'Remover ' + item.name" (click)="removeItem(item.id, $event)">×</button>
+          </div>
+          <span class="watchlist-hint">Busque outro item para comparar</span>
+        </div>
+      </section>
+
+      <div class="alert error-alert" role="alert" *ngIf="error()">
+        <span>!</span><p>{{ error() }}</p><button type="button" (click)="refresh()">Tentar novamente</button>
+      </div>
+      <div class="alert warning-alert" role="alert" *ngIf="optionsError()">
+        <span>!</span><p>{{ optionsError() }}</p>
+      </div>
+
+      <section class="welcome-state" *ngIf="!selectedItems().length && !optionsError()">
+        <div class="welcome-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <div class="welcome-gem">✦</div>
+          <div class="welcome-star star-one">✧</div><div class="welcome-star star-two">✦</div>
+        </div>
+        <div class="eyebrow"><span class="eyebrow-line"></span> OBSERVATÓRIO DO MERCADO DE EORZEA</div>
+        <h2>Que os ventos do éter<br><em>revelem boas trocas.</em></h2>
+        <p>Pesquise um item para explorar preços, anúncios e histórico de vendas reais do seu Data Center.</p>
+        <button class="primary-button" type="button" (click)="selectFirstSearchResult()" *ngIf="searchResults().length">
+          Analisar {{ searchResults()[0].name }} <span>→</span>
+        </button>
+        <div class="welcome-footnote"><span>⌕</span> Use a busca acima para começar</div>
+      </section>
+
+      <ng-container *ngIf="selectedItems().length">
+        <section class="metrics-grid" aria-label="Indicadores do mercado">
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-icon purple">⌁</span><span class="metric-label">MENOR PREÇO</span><span class="metric-corner">↗</span></div>
+            <div class="metric-value">{{ formatGil(dashboard()?.minPrice) }}</div>
+            <div class="metric-foot"><span class="metric-accent"></span> Menor anúncio no contexto selecionado</div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-icon blue">◒</span><span class="metric-label">MÉDIA ATUAL</span><span class="metric-corner">⌁</span></div>
+            <div class="metric-value">{{ formatGil(dashboard()?.averagePrice) }}</div>
+            <div class="metric-foot"><span class="metric-accent blue-accent"></span> Média de anúncios dos itens</div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-icon gold">▤</span><span class="metric-label">ANÚNCIOS CONSULTADOS</span><span class="metric-corner">◌</span></div>
+            <div class="metric-value">{{ formatCount(dashboard()?.listingCount) }}</div>
+            <div class="metric-foot"><span class="metric-accent gold-accent"></span> Até 1.000 por item · {{ selectedWorld() }}</div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-icon mint">↗</span><span class="metric-label">UNIDADES VENDIDAS</span><span class="metric-corner">⌁</span></div>
+            <div class="metric-value">{{ formatCount(dashboard()?.soldCount) }}</div>
+            <div class="metric-foot"><span class="metric-accent mint-accent"></span> Volume reportado pela Universalis</div>
+          </article>
+        </section>
+
+        <section class="market-section" id="market">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-line"></span> MOVIMENTO DO MERCADO</div>
+              <h2>Atividade <em>recente</em></h2>
+            </div>
+            <div class="chart-toolbar">
+              <span class="active-item-label" *ngIf="activeItem()">{{ activeItem()?.name }}</span>
+              <div class="world-picker">
+                <button class="compare-trigger" type="button" (click)="toggleWorldPicker()" [attr.aria-expanded]="showWorldPicker()">
+                  ◈ <span>Worlds {{ selectedComparisonWorlds().length }}</span> <span class="picker-arrow">⌄</span>
+                </button>
+                <div class="world-menu" *ngIf="showWorldPicker()">
+                  <div class="world-menu-title">COMPARAR WORLDS</div>
+                  <label *ngFor="let world of availableComparisonWorlds(); trackBy: trackWorld">
+                    <input
+                      type="checkbox"
+                      [checked]="selectedComparisonWorlds().includes(world.name)"
+                      (change)="setComparisonWorld(world.name, $event)">
+                    <span>{{ world.name }}</span>
+                  </label>
+                </div>
+              </div>
+              <div class="period-switch" aria-label="Período do histórico">
+                <button type="button" [class.active]="period() === '1d'" (click)="setPeriod('1d')">24H</button>
+                <button type="button" [class.active]="period() === '7d'" (click)="setPeriod('7d')">7D</button>
+                <button type="button" [class.active]="period() === '30d'" (click)="setPeriod('30d')">30D</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <article class="chart-card chart-wide">
+              <div class="chart-title">
+                <div><h3>Histórico de vendas</h3><p>Preço por unidade e quantidade vendida · {{ selectedWorld() }}</p></div>
+                <span class="chart-scope">XIV MARKET</span>
+              </div>
+              <div class="chart-area" *ngIf="(activeMarket()?.recentHistory?.length ?? 0) > 0; else noSales">
+                <app-chart [options]="salesChart()"></app-chart>
+              </div>
+              <ng-template #noSales><div class="chart-empty">Sem vendas recentes reportadas para este item.</div></ng-template>
+            </article>
+            <article class="chart-card">
+              <div class="chart-title">
+                <div><h3>Comparação entre Worlds</h3><p>Menor anúncio e média atual · {{ selectedDataCenter() }}</p></div>
+                <span class="chart-scope">AO VIVO</span>
+              </div>
+              <div class="chart-area" *ngIf="comparison().length; else noComparison"><app-chart [options]="comparisonChart()"></app-chart></div>
+              <ng-template #noComparison><div class="chart-empty">Sem dados de preço para comparar.</div></ng-template>
+            </article>
+            <article class="chart-card">
+              <div class="chart-title">
+                <div><h3>Distribuição de anúncios</h3><p>Unidades por faixa de preço · até 1.000 ofertas</p></div>
+                <span class="chart-scope">POR PREÇO</span>
+              </div>
+              <div class="chart-area" *ngIf="(activeMarket()?.listings?.length ?? 0) > 0; else noListings"><app-chart [options]="listingsChart()"></app-chart></div>
+              <ng-template #noListings><div class="chart-empty">Nenhum anúncio encontrado neste World.</div></ng-template>
+            </article>
+            <article class="chart-card">
+              <div class="chart-title">
+                <div><h3>Itens mais vendidos</h3><p>Volume reportado para os itens selecionados</p></div>
+                <span class="chart-scope">RANKING</span>
+              </div>
+              <div class="chart-area" *ngIf="(dashboard()?.items?.length ?? 0) > 0; else noItems"><app-chart [options]="volumeChart()"></app-chart></div>
+              <ng-template #noItems><div class="chart-empty">Adicione itens para montar o ranking.</div></ng-template>
+            </article>
+          </div>
+        </section>
+
+        <section class="table-section">
+          <div class="table-heading">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-line"></span> DADOS DO UNIVERSALIS</div>
+              <h2>Resumo do <em>mercado</em></h2>
+            </div>
+            <label class="table-search">
+              <span>⌕</span>
+              <input type="search" placeholder="Filtrar itens..." (input)="setFilter($event)" aria-label="Filtrar itens da tabela">
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th><button (click)="sortBy('name')">ITEM <span>↕</span></button></th>
+                  <th><button (click)="sortBy('minPrice')">MENOR PREÇO <span>↕</span></button></th>
+                  <th><button (click)="sortBy('averagePrice')">MÉDIA ATUAL <span>↕</span></button></th>
+                  <th><button (click)="sortBy('listingsCount')">ANÚNCIOS <span>↕</span></button></th>
+                  <th><button (click)="sortBy('unitsSold')">VENDIDOS <span>↕</span></button></th>
+                  <th>WORLD</th>
+                  <th>ATUALIZADO</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  *ngFor="let row of filteredRows(); trackBy: trackItem"
+                  [class.row-selected]="row.item.id === activeItemId()"
+                  (click)="activateItem(row.item.id)"
+                  tabindex="0"
+                  (keydown.enter)="activateItem(row.item.id)">
+                  <td class="item-cell">
+                    <span class="item-thumb"><img *ngIf="row.item.iconUrl" [src]="row.item.iconUrl" [alt]="''" loading="lazy"></span>
+                    <span class="item-name">{{ row.item.name }}<small>ID {{ row.item.id }}</small></span>
+                  </td>
+                  <td class="price-cell">{{ formatGil(row.market.minPrice) }}</td>
+                  <td>{{ formatGil(row.market.currentAveragePrice) }}</td>
+                  <td>{{ formatCount(row.market.listingsCount) }}</td>
+                  <td>{{ formatCount(row.market.unitsSold) }}</td>
+                  <td><span class="world-tag">{{ selectedWorld() }}</span></td>
+                  <td class="time-cell">{{ row.market.lastUploadTime ? (row.market.lastUploadTime | date:'dd/MM/yy, HH:mm') : '—' }}</td>
+                </tr>
+                <tr *ngIf="!filteredRows().length">
+                  <td class="empty-row" colspan="7">Nenhum item corresponde ao filtro.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span>{{ filteredRows().length }} {{ filteredRows().length === 1 ? 'item' : 'itens' }} em análise</span>
+            <span>Fonte: Universalis API v2 <i>·</i> XIVAPI v2</span>
+          </div>
+        </section>
+
+        <footer class="page-footer"><span>YSHTOLA DASH</span><span>Dados de mercado fornecidos pela comunidade FFXIV</span></footer>
+      </ng-container>
+    </div>
+    <div class="loading-bar" [class.visible]="loading()"></div>
+  </main>
+</div>
